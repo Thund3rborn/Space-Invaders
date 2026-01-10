@@ -24,6 +24,7 @@
     <ProjectGuid>{c53f63e5-2091-48ad-908d-30127aa31143}</ProjectGuid>
     <RootNamespace>MyGameProject</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Space_Invaders_Refined</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
