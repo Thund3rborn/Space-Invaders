@@ -95,6 +95,11 @@ void Player::Init()
 	//load sound effects
 	if (!playerexplosion.loadFromFile("data/playerexplosion.wav"))
 		assert(false);
+
+	theplayer.setTexture(&playerTex);
+	theplayer.setSize(sf::Vector2f(GDC::UNIT, GDC::UNIT));
+	theplayer.setOrigin(theplayer.getSize().x / 2.f, theplayer.getSize().y / 2.f);
+
 }
 
 void Player::Update()
@@ -106,9 +111,6 @@ void Player::Render(sf::RenderWindow& window)
 {
 	if (playerisalive == true)
 	{
-		theplayer.setTexture(&playerTex);
-		theplayer.setOrigin(theplayer.getSize().x / 2.f, theplayer.getSize().y / 2.f);
-		theplayer.setSize(sf::Vector2f(GDC::UNIT, GDC::UNIT));
 		window.draw(theplayer);
 	}
 }
@@ -133,11 +135,6 @@ float Player::GetPlayerPosX()
 
 void Bullet::Init()
 {
-	for (int i = 0; i < GDC::MAX_ACTIVE_BULLETS; i++)
-	{
-		activebullets[i] = false;
-	}
-
 	//load the texture for the blue bullet
 	if (!bulletblueTex.loadFromFile("data/bulletblue.png"))
 		assert(false);
@@ -152,6 +149,24 @@ void Bullet::Init()
 	if (!shoot.loadFromFile("data/shoot.wav"))
 		assert(false);
 
+
+	for (int i = 0; i < GDC::MAX_ACTIVE_BULLETS; i++)
+	{
+		activebullets[i] = false;
+
+		thebulletblue[i].setTexture(&bulletblueTex);
+		thebulletblue[i].setSize(sf::Vector2f(GDC::UNIT / 3, GDC::UNIT / 2));
+		thebulletblue[i].setOrigin(thebulletblue[i].getSize().x / 2.f, thebulletblue[i].getSize().y / 2.f);
+	}
+
+	for (int i = 0; i < GDC::MAX_ACTIVE_BULLETS_ENEMY; i++)
+	{
+		active_enemybullets[i] = false;
+
+		thebulletred[i].setTexture(&bulletredTex);
+		thebulletred[i].setSize(sf::Vector2f(GDC::UNIT / 3, GDC::UNIT / 2));
+		thebulletred[i].setOrigin(thebulletred[i].getSize().x / 2.f, thebulletred[i].getSize().y / 2.f);
+	}
 }
 
 void Bullet::Update()
@@ -196,9 +211,6 @@ void Bullet::Render(sf::RenderWindow& window)
 	{
 		if (activebullets[i] == true)
 		{
-			thebulletblue[i].setTexture(&bulletblueTex);
-			thebulletblue[i].setOrigin(thebulletblue[i].getSize().x / 2.f, thebulletblue[i].getSize().y / 2.f);
-			thebulletblue[i].setSize(sf::Vector2f(GDC::UNIT / 3, GDC::UNIT / 2));
 			window.draw(thebulletblue[i]);
 		}
 	}
@@ -208,9 +220,6 @@ void Bullet::Render(sf::RenderWindow& window)
 	{
 		if (active_enemybullets[i] == true)
 		{
-			thebulletred[i].setTexture(&bulletredTex);
-			thebulletred[i].setOrigin(thebulletred[i].getSize().x / 2.f, thebulletred[i].getSize().y / 2.f);
-			thebulletred[i].setSize(sf::Vector2f(GDC::UNIT / 3, GDC::UNIT / 2));
 			window.draw(thebulletred[i]);
 		}
 	}
@@ -360,6 +369,11 @@ void Enemy::Init()
 	for (int i = 0; i < GDC::MAX_ENEMY_NUM; i++)
 	{
 		isAlive[i] = true;
+
+		theenemy[i].setTexture(&enemyTex);
+		theenemy[i].setSize(sf::Vector2f(GDC::UNIT, GDC::UNIT));
+		theenemy[i].setOrigin(theenemy[i].getSize().x / 2.f, theenemy[i].getSize().y / 2.f);
+		theenemy[i].setRotation(180);
 	}
 
 	int a = 0; int b = 10; int c = 20; int d = 150; int var = 0.5;
@@ -408,10 +422,6 @@ void Enemy::Render(sf::RenderWindow& window)
 	{
 		if (isAlive[i] == true)
 		{
-			theenemy[i].setTexture(&enemyTex);
-			theenemy[i].setOrigin(theenemy[i].getSize().x / 2.f, theenemy[i].getSize().y / 2.f);
-			theenemy[i].setSize(sf::Vector2f(GDC::UNIT, GDC::UNIT));
-			theenemy[i].setRotation(180);
 			window.draw(theenemy[i]);
 		}
 	}
@@ -458,6 +468,14 @@ void OnScreenMessages::Init()
 {
 	current_life_count = 3;
 	current_score = 0;
+
+	lifes_left.setFont(intro.font);
+	lifes_left.setCharacterSize(55);
+	lifes_left.setFillColor(sf::Color::White);
+
+	score.setFont(intro.font);
+	score.setCharacterSize(60);
+	score.setFillColor(sf::Color::White);
 }
 
 void OnScreenMessages::Update()
@@ -479,17 +497,11 @@ void OnScreenMessages::Update()
 void OnScreenMessages::Render(sf::RenderWindow& window)
 {
 	//render current life counter
-	lifes_left.setFont(intro.font);
 	lifes_left.setString(currentlifes);
-	lifes_left.setCharacterSize(55);
-	lifes_left.setFillColor(sf::Color::White);
 	window.draw(lifes_left);
 
 	//render score
-	score.setFont(intro.font);
 	score.setString(currentscore);
-	score.setCharacterSize(60);
-	score.setFillColor(sf::Color::White);
 	window.draw(score);
 
 
