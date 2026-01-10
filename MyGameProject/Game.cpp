@@ -2,21 +2,14 @@
 #include <random>
 #include <sstream>
 
-GameOver gameover;
-Intro intro;
-OnScreenMessages osmessages;
-Player player;
-Bullet bullet;
-Enemy enemy;
-
 void Game::Init()
 {
-	intro.Init();
-	player.Init();
-	bullet.Init();
-	enemy.Init();
-	osmessages.Init();
-	gameover.Init();
+	this->intro.Init();
+	this->player.Init();
+	this->bullet.Init();
+	this->enemy.Init();
+	this->osmessages.Init(this->intro.font);
+	this->gameover.Init();
 }
 
 void Game::Update(bool fire, bool mousereleased, bool mousepressed)
@@ -25,20 +18,26 @@ void Game::Update(bool fire, bool mousereleased, bool mousepressed)
 
 	if (intro.proceedToGame == true && osmessages.stopgame == false)
 	{
-		InputProcessing(fire, DT);
+		this->InputProcessing(fire, DT);
 
-		player.Update(DT);
-		bullet.Update(DT);
-		enemy.Update(DT);
-		osmessages.Update(DT);
+		this->player.Update(DT);
+		this->bullet.Update(DT);
+		this->bullet.Hit(this->player, this->enemy, this->osmessages);
+		this->bullet.EnemyFire(this->enemy, DT);
+		this->enemy.Update(DT);
+		if (this->enemy.dead_enemies >= GDC::MAX_ENEMY_NUM)
+		{
+			this->osmessages.stopgame = true;
+		}
+		this->osmessages.Update(DT);
 	}
 	else if (osmessages.stopgame == true)
 	{
-		gameover.Update(mousereleased, mousepressed);
+		this->gameover.Update(mousereleased, mousepressed);
 	}
 	else
 	{
-		intro.Update(mousereleased, mousepressed);
+		this->intro.Update(mousereleased, mousepressed);
 	}
 }
 
@@ -46,18 +45,18 @@ void Game::Render(sf::RenderWindow& window)
 {
 	if (intro.proceedToGame == true && osmessages.stopgame == false)
 	{
-		player.Render(window);
-		bullet.Render(window);
-		enemy.Render(window);
-		osmessages.Render(window);
+		this->player.Render(window);
+		this->bullet.Render(window);
+		this->enemy.Render(window);
+		this->osmessages.Render(window);
 	}
 	else if (osmessages.stopgame == true)
 	{
-		gameover.Render(window);
+		this->gameover.Render(window);
 	}
 	else
 	{
-		intro.Render(window);
+		this->intro.Render(window);
 	}
 }
 
@@ -65,21 +64,21 @@ void Game::InputProcessing(bool fire, const float DT)
 {
 	if (sf::Keyboard::isKeyPressed(sf::Keyboard::A) || sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
 	{
-		player.player_velocity.x = -GDC::PLAYER_SPEED * DT;
-		player.theplayer.move(player.player_velocity.x,0);
+		this->player.player_velocity.x = -GDC::PLAYER_SPEED * DT;
+		this->player.theplayer.move(this->player.player_velocity.x,0);
 	}
 
 	if (sf::Keyboard::isKeyPressed(sf::Keyboard::D) || sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
 	{
-		player.player_velocity.x = GDC::PLAYER_SPEED * DT;
-		player.theplayer.move(player.player_velocity.x, 0);
+		this->player.player_velocity.x = GDC::PLAYER_SPEED * DT;
+		this->player.theplayer.move(this->player.player_velocity.x, 0);
 	}
 
 	//if (sf::Keyboard::isKeyPressed(sf::Keyboard::Space))
 	{
 		if (fire == true)
 		{
-			bullet.Fire();
+			this->bullet.Fire(this->player);
 		}
 	}
 
@@ -202,7 +201,6 @@ void Bullet::Update(const float DT)
 		}
 	}
 
-	Hit();
 	KeepInScreenBoundary();
 }
 
@@ -227,31 +225,31 @@ void Bullet::Render(sf::RenderWindow& window)
 	}
 }
 
-void Bullet::Fire()
+void Bullet::Fire(Player& player)
 {
 	if (activebullets[0] == false && activebullets[1] == false && activebullets[2] == false)
 	{
-		player.sound.setBuffer(bullet.shoot); player.sound.play();
+		player.sound.setBuffer(this->shoot); player.sound.play();
 		activebullets[0] = true;
 		thebulletblue[0].setPosition(player.GetPlayerPosX(), GDC::PLAYER_Y_POSITION);
 
 	}
 	else if (activebullets[1] == false && activebullets[2] == false && activebullets[0] == true)
 	{
-		player.sound.setBuffer(bullet.shoot); player.sound.play();
+		player.sound.setBuffer(this->shoot); player.sound.play();
 		activebullets[1] = true;
 		thebulletblue[1].setPosition(player.GetPlayerPosX(), GDC::PLAYER_Y_POSITION);
 	}
 	else if (activebullets[2] == false && activebullets[0] == true && activebullets[1] == true)
 	{
-		player.sound.setBuffer(bullet.shoot); player.sound.play();
+		player.sound.setBuffer(this->shoot); player.sound.play();
 		activebullets[2] = true;
 		thebulletblue[2].setPosition(player.GetPlayerPosX(), GDC::PLAYER_Y_POSITION);
 	}
 	
 }
 
-void Bullet::EnemyFire(const float DT)
+void Bullet::EnemyFire(const Enemy& enemy, const float DT)
 {
 	// Average number of shots PER SECOND for ONE alive enemy.
 	// Example values:
@@ -317,7 +315,7 @@ void Bullet::EnemyFire(const float DT)
 	}
 }
 
-void Bullet::Hit()
+void Bullet::Hit(Player& player, Enemy& enemy, OnScreenMessages& osmessages)
 {
 	//collision checking
 	sf::FloatRect enemySpace[GDC::MAX_ENEMY_NUM];
@@ -457,13 +455,7 @@ void Enemy::Update(const float DT)
 			theenemy[i].move(enemy_velocity.x, 0);
 		}
 	}
-
-	if (dead_enemies >= 30)
-	{
-		osmessages.stopgame = true;
-	}
-
-	Attack(DT);
+	
 	KeepInScreenBoundary();
 }
 
@@ -476,11 +468,6 @@ void Enemy::Render(sf::RenderWindow& window)
 			window.draw(theenemy[i]);
 		}
 	}
-}
-
-void Enemy::Attack(const float dt)
-{
-	bullet.EnemyFire(dt);
 }
 
 void Enemy::KeepInScreenBoundary()
@@ -515,16 +502,16 @@ void Enemy::KeepInScreenBoundary()
 	hitleft = false;
 }
 
-void OnScreenMessages::Init()
+void OnScreenMessages::Init(const sf::Font& font)
 {
 	current_life_count = 3;
 	current_score = 0;
 
-	lifes_left.setFont(intro.font);
+	lifes_left.setFont(font);
 	lifes_left.setCharacterSize(55);
 	lifes_left.setFillColor(sf::Color::White);
 
-	score.setFont(intro.font);
+	score.setFont(font);
 	score.setCharacterSize(60);
 	score.setFillColor(sf::Color::White);
 }

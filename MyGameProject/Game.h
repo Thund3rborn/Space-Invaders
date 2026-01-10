@@ -4,6 +4,7 @@
 #include "Application.h"
 #include "Intro.h"
 #include "GameOver.h"
+#include <string>
 #include <assert.h>
 
 //dimensions in 2D that are whole numbers
@@ -33,16 +34,12 @@ namespace GDC
 	
 }
 
-
-class Game
-{
-public:
-	int state = 0; //states of the game. state 0 intro. state 1 game. state 2 gameover.
-	void Init();
-	void Update(bool fire, bool mousereleased, bool mousepressed);
-	void Render(sf::RenderWindow&);
-	void InputProcessing(bool fire, const float DT);
-};
+class Intro;
+class GameOver;
+class OnScreenMessages;
+class Player;
+class Bullet;
+class Enemy;
 
 
 class Player
@@ -87,9 +84,9 @@ public:
 	void Init();
 	void Update(const float DT);
 	void Render(sf::RenderWindow&);
-	void Fire();
-	void EnemyFire(float dt);
-	void Hit();
+	void Fire(Player& player);
+	void EnemyFire(const Enemy& enemy, const float DT);
+	void Hit(Player& player, Enemy& enemy, OnScreenMessages& osmessages);
 	void KeepInScreenBoundary();
 };
 
@@ -114,7 +111,6 @@ public:
 	void Init();
 	void Update(const float DT);
 	void Render(sf::RenderWindow&);
-	void Attack(const float DT);
 	void KeepInScreenBoundary();
 };
 
@@ -129,8 +125,26 @@ public:
 	bool stopgame = false;
 	int current_score;
 	int current_life_count;
-	void Init();
+	void Init(const sf::Font& font);
 	void Update(const float DT);
 	void Render(sf::RenderWindow&);
 
+};
+
+class Game
+{
+private:
+	Intro intro;
+	GameOver gameover;
+	OnScreenMessages osmessages;
+	Player player;
+	Bullet bullet;
+	Enemy enemy;
+
+public:
+	int state = 0; //states of the game. state 0 intro. state 1 game. state 2 gameover.
+	void Init();
+	void Update(bool fire, bool mousereleased, bool mousepressed);
+	void Render(sf::RenderWindow&);
+	void InputProcessing(bool fire, const float DT);
 };
