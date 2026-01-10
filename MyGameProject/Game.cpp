@@ -1,4 +1,4 @@
-#include "Game.h"
+﻿#include "Game.h"
 #include <random>
 #include <sstream>
 
@@ -21,14 +21,16 @@ void Game::Init()
 
 void Game::Update(bool fire, bool mousereleased, bool mousepressed)
 {
+	const float DT = Application::GetElapsedSecs();
+
 	if (intro.proceedToGame == true && osmessages.stopgame == false)
 	{
-		InputProcessing(fire);
+		InputProcessing(fire, DT);
 
-		player.Update();
-		bullet.Update();
-		enemy.Update();
-		osmessages.Update();
+		player.Update(DT);
+		bullet.Update(DT);
+		enemy.Update(DT);
+		osmessages.Update(DT);
 	}
 	else if (osmessages.stopgame == true)
 	{
@@ -59,17 +61,17 @@ void Game::Render(sf::RenderWindow& window)
 	}
 }
 
-void Game::InputProcessing(bool fire)
+void Game::InputProcessing(bool fire, const float DT)
 {
 	if (sf::Keyboard::isKeyPressed(sf::Keyboard::A) || sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
 	{
-		player.player_velocity.x = -GDC::PLAYER_SPEED * Application::GetElapsedSecs();
+		player.player_velocity.x = -GDC::PLAYER_SPEED * DT;
 		player.theplayer.move(player.player_velocity.x,0);
 	}
 
 	if (sf::Keyboard::isKeyPressed(sf::Keyboard::D) || sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
 	{
-		player.player_velocity.x = GDC::PLAYER_SPEED * Application::GetElapsedSecs();
+		player.player_velocity.x = GDC::PLAYER_SPEED * DT;
 		player.theplayer.move(player.player_velocity.x, 0);
 	}
 
@@ -102,7 +104,7 @@ void Player::Init()
 
 }
 
-void Player::Update()
+void Player::Update(const float DT)
 {
 	KeepInScreenBoundary();
 }
@@ -169,10 +171,10 @@ void Bullet::Init()
 	}
 }
 
-void Bullet::Update()
+void Bullet::Update(const float DT)
 {
-	thebulletblue_velocity.y = -GDC::BULLET_SPEED * Application::GetElapsedSecs();
-	thebulletred_velocity.y = GDC::ENEMY_BULLET_SPEED * Application::GetElapsedSecs();
+	thebulletblue_velocity.y = -GDC::BULLET_SPEED * DT;
+	thebulletred_velocity.y = GDC::ENEMY_BULLET_SPEED * DT;
 
 	for (int i = 0; i < GDC::MAX_ACTIVE_BULLETS; i++)
 	{
@@ -249,19 +251,68 @@ void Bullet::Fire()
 	
 }
 
-void Bullet::EnemyFire()
+void Bullet::EnemyFire(const float DT)
 {
-	std::random_device rd; // obtain a random number from hardware
-	std::mt19937 gen(rd()); // seed the generator
-	std::uniform_int_distribution<> distr(0, 350); // define the range
+	// Average number of shots PER SECOND for ONE alive enemy.
+	// Example values:
+	// 0.25f -> on average one shot every 4 seconds per enemy
+	// 0.5f  -> on average one shot every 2 seconds per enemy
+	// 1.0f  -> on average one shot every second per enemy
+	//
+	// IMPORTANT:
+	// This is a rate, not a probability per frame.
+	const float shotsPerSecondPerEnemy = 0.25f;
 
+
+	// Probability of firing THIS FRAME.
+	// This makes the system FPS-independent.
+	//
+	// Explanation:
+	// - DT is the duration of the current frame (in seconds)
+	// - For small dt values, probability ≈ rate * dt
+	// - Higher FPS -> smaller dt -> smaller per-frame probability
+	// - Lower FPS  -> larger dt  -> larger per-frame probability
+	// Result: same average firing rate regardless of FPS.
+	const float p = shotsPerSecondPerEnemy * DT;
+
+
+	// Static random number generator.
+	// - Created once and reused every frame
+	// - Much faster and more stable than recreating it every Update()
+	// - std::random_device is only used once for seeding
+	static std::mt19937 gen(std::random_device{}());
+
+	// Generates random floating-point numbers in range [0.0, 1.0)
+	// Used to check if a shot happens this frame
+	std::uniform_real_distribution<float> dist(0.0f, 1.0f);
+
+
+	// Loop over all enemy bullet slots (1 bullet slot per enemy)
 	for (int i = 0; i < GDC::MAX_ACTIVE_BULLETS_ENEMY; i++)
 	{
-		if (distr(gen) == (double)active_enemybullets[i] && active_enemybullets[i] == false && enemy.isAlive[i] == true)
+		// Skip dead enemies — they cannot shoot
+		if (!enemy.isAlive[i])
+			continue;
+
+		// Skip if this enemy already has an active bullet flying
+		// Prevents one enemy from spamming multiple bullets at once
+		if (active_enemybullets[i])
+			continue;
+
+		// Random check:
+		// - dist(gen) returns a random value in [0, 1)
+		// - if it's smaller than p, the enemy fires this frame
+		if (dist(gen) < p)
 		{
+			// Spawn the enemy bullet at the enemy's current position
 			thebulletred[i].setPosition(enemy.theenemy[i].getPosition());
+
+			// Mark this bullet as active so it will be updated and rendered
 			active_enemybullets[i] = true;
-			bullet.sound.setBuffer(bullet.shoot); bullet.sound.play();
+
+			// Play shooting sound
+			sound.setBuffer(shoot);
+			sound.play();
 		}
 	}
 }
@@ -386,9 +437,9 @@ void Enemy::Init()
 	}
 }
 
-void Enemy::Update()
+void Enemy::Update(const float DT)
 {
-	enemy_velocity.x = GDC::ENEMY_SPEED * var * Application::GetElapsedSecs();
+	enemy_velocity.x = GDC::ENEMY_SPEED * var * DT;
 	jump = 10;
 	int a = 0; int b = 10; int c = 20;
 	/*for (int i = 0; i < GDC::MAX_ENEMY_NUM/3; i++)
@@ -412,7 +463,7 @@ void Enemy::Update()
 		osmessages.stopgame = true;
 	}
 
-	Attack();
+	Attack(DT);
 	KeepInScreenBoundary();
 }
 
@@ -427,9 +478,9 @@ void Enemy::Render(sf::RenderWindow& window)
 	}
 }
 
-void Enemy::Attack()
+void Enemy::Attack(const float dt)
 {
-	bullet.EnemyFire();
+	bullet.EnemyFire(dt);
 }
 
 void Enemy::KeepInScreenBoundary()
@@ -478,7 +529,7 @@ void OnScreenMessages::Init()
 	score.setFillColor(sf::Color::White);
 }
 
-void OnScreenMessages::Update()
+void OnScreenMessages::Update(const float DT)
 { 
 	//Update life counter
 	std::stringstream l_count;

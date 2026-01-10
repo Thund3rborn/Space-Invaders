@@ -41,7 +41,7 @@ public:
 	void Init();
 	void Update(bool fire, bool mousereleased, bool mousepressed);
 	void Render(sf::RenderWindow&);
-	void InputProcessing(bool fire);
+	void InputProcessing(bool fire, const float DT);
 };
 
 
@@ -58,7 +58,7 @@ public:
 	sf::RectangleShape theplayer;
 
 	void Init();
-	void Update();
+	void Update(const float DT);
 	void Render(sf::RenderWindow&);
 	void KeepInScreenBoundary();
 	float GetPlayerPosX();
@@ -85,10 +85,10 @@ public:
 	sf::Vector2f thebulletred_velocity;
 
 	void Init();
-	void Update();
+	void Update(const float DT);
 	void Render(sf::RenderWindow&);
 	void Fire();
-	void EnemyFire();
+	void EnemyFire(float dt);
 	void Hit();
 	void KeepInScreenBoundary();
 };
@@ -112,9 +112,9 @@ public:
 	sf::RectangleShape theenemy[GDC::MAX_ENEMY_NUM];
 
 	void Init();
-	void Update();
+	void Update(const float DT);
 	void Render(sf::RenderWindow&);
-	void Attack();
+	void Attack(const float DT);
 	void KeepInScreenBoundary();
 };
 
@@ -130,7 +130,7 @@ public:
 	int current_score;
 	int current_life_count;
 	void Init();
-	void Update();
+	void Update(const float DT);
 	void Render(sf::RenderWindow&);
 
 };
